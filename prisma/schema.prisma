@@ -1,0 +1,204 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// === ÁREAS CURRICULARES ===
+model Area {
+  id          String   @id @default(cuid())
+  codigo      String   @unique // "PS", "COM", "MAT", "CT", etc.
+  nombre      String   // "Personal Social", "Comunicación", etc.
+  color       String   @default("#1A365D") // Color para las tablas
+  descripcion String?
+  orden       Int      @default(0)
+  competencias Competencia[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// === COMPETENCIAS ===
+model Competencia {
+  id          String   @id @default(cuid())
+  codigo      String   @unique // "CSU", "CPB", etc.
+  nombre      String
+  descripcion String
+  areaId      String
+  area        Area     @relation(fields: [areaId], references: [id])
+  capacidades Capacidad[]
+  estandares  Estandar[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// === CAPACIDADES ===
+model Capacidad {
+  id            String   @id @default(cuid())
+  codigo        String   // "VSM", "ARE", etc.
+  nombre        String
+  descripcion   String
+  competenciaId String
+  competencia   Competencia @relation(fields: [competenciaId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// === ESTÁNDARES POR CICLO ===
+model Estandar {
+  id            String   @id @default(cuid())
+  ciclo         String   // "III", "IV", "V"
+  descripcion   String
+  competenciaId String
+  competencia   Competencia @relation(fields: [competenciaId], references: [id])
+  desempenos    Desempeno[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  @@unique([competenciaId, ciclo])
+}
+
+// === DESEMPEÑOS POR GRADO ===
+model Desempeno {
+  id          String   @id @default(cuid())
+  grado       String   // "1", "2", "3", "4", "5", "6"
+  descripcion String
+  estandarId  String
+  estandar    Estandar @relation(fields: [estandarId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@unique([estandarId, grado])
+}
+
+// === ENFOQUES TRANSVERSALES ===
+model EnfoqueTransversal {
+  id          String   @id @default(cuid())
+  nombre      String
+  descripcion String?
+  valores     Valor[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Valor {
+  id                String   @id @default(cuid())
+  nombre            String
+  descripcion       String?
+  enfoqueId         String
+  enfoque           EnfoqueTransversal @relation(fields: [enfoqueId], references: [id])
+  acciones          AccionObservabel[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model AccionObservabel {
+  id          String   @id @default(cuid())
+  descripcion String
+  valorId     String
+  valor       Valor    @relation(fields: [valorId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// === UNIDADES DE APRENDIZAJE ===
+model UnidadAprendizaje {
+  id                  String   @id @default(cuid())
+  numero              Int      @default(1)
+  titulo              String
+  proposito           String?
+  duracion            String?
+  grado               String
+  ciclo               String
+  institucionEducativa String?
+  docentes            String?
+  secciones           String?
+  subdirectora        String?
+  distrito            String?
+  pais                String   @default("Peru")
+  fechaInicio         String?
+  fechaTermino        String?
+  situacionSignificativa String?
+  retos               String?  // JSON array de retos
+  problematicas       String?  // JSON array de problemáticas
+  fechasCivicas       String?  // JSON array de fechas cívicas
+  productos           String?  // JSON array de productos
+  competenciasSeleccionadas String? // JSON array de IDs
+  competenciasTabla   String?  // JSON de la tabla de competencias
+  competenciasTransvTabla String? // JSON de competencias transversales
+  enfoquesTabla       String?  // JSON de enfoques transversales
+  tutoriaTabla        String?  // JSON de tutoría
+  recursos            String?  // JSON de recursos
+  planificadorSemanal String?  // JSON del planificador
+  creadoConIA         Boolean  @default(false)
+  sesiones            Sesion[]
+  tablasCompetencia   TablaCompetencia[]
+  tablasEnfoque       TablaEnfoque[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+// === SESIONES DE APRENDIZAJE ===
+model Sesion {
+  id                String   @id @default(cuid())
+  numero            Int
+  titulo            String
+  proposito         String?
+  descripcion       String?
+  duracion          String?
+  unidadId          String
+  unidad            UnidadAprendizaje @relation(fields: [unidadId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// === TABLA DE COMPETENCIAS PARA UNIDAD ===
+model TablaCompetencia {
+  id                String   @id @default(cuid())
+  unidadId          String
+  unidad            UnidadAprendizaje @relation(fields: [unidadId], references: [id], onDelete: Cascade)
+  competenciaId     String?
+  competenciaNombre String
+  capacidades       String?
+  estandar          String?
+  desempenos        String?
+  tema              String?
+  criteriosEvaluacion String?
+  evidencia         String?
+  instrumento       String?
+  orden             Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// === TABLA DE ENFOQUES TRANSVERSALES PARA UNIDAD ===
+model TablaEnfoque {
+  id                String   @id @default(cuid())
+  unidadId          String
+  unidad            UnidadAprendizaje @relation(fields: [unidadId], references: [id], onDelete: Cascade)
+  enfoqueId         String?
+  enfoqueNombre     String
+  valores           String?
+  accionesObservables String?
+  orden             Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+// === COMPETENCIAS PERSONALIZADAS ===
+model CompetenciaPersonalizada {
+  id          String   @id @default(cuid())
+  nombre      String
+  descripcion String?
+  capacidades String? // JSON array de capacidades
+  grado       String
+  ciclo       String
+  area        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
